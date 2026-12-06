@@ -1,4 +1,4 @@
-FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+FROM ghcr.io/astral-sh/uv:0.13.13 AS uv
 FROM mcr.microsoft.com/devcontainers/base:trixie
 
 ARG PYTHON_VERSION=3.14
