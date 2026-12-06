@@ -6,7 +6,8 @@
   "postCreateCommand": ".devcontainer/setup",
   "containerEnv": { "DEVCONTAINER": "1" },
   "remoteEnv": {
-    "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}"
+    "PATH": "${containerWorkspaceFolder}/.venv/bin:${containerEnv:PATH}",
+    "CLAUDE_CONFIG_DIR": "${containerWorkspaceFolder}/.claude"
   },
   "runArgs": ["-e", "GIT_EDITOR=code --wait"],
   "customizations": {
