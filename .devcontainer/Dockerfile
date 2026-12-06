@@ -1,10 +1,13 @@
-FROM mcr.microsoft.com/vscode/devcontainers/python:3.14
+FROM ghcr.io/astral-sh/uv:0.13.7 AS uv
+FROM mcr.microsoft.com/devcontainers/base:trixie
 
-# install uv
-COPY --from=ghcr.io/astral-sh/uv:0.13.7 /uv /uvx /bin/
+ARG PYTHON_VERSION=3.14
+
+COPY --from=uv /uv /uvx /usr/local/bin/
 
 # the uv cache and the workspace live on different filesystems, so hardlinks are not possible
 ENV UV_LINK_MODE=copy
 
-# Set the default shell to bash instead of sh
-ENV SHELL /bin/bash
+USER vscode
+ENV PATH="/home/vscode/.local/bin:${PATH}"
+RUN uv python install "${PYTHON_VERSION}" --default --no-cache
