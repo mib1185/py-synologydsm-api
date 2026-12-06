@@ -1,7 +1,8 @@
 {
   "name": "Python Synology DSM API",
-  "context": "..",
-  "dockerFile": "Dockerfile",
+  "build": {
+    "dockerfile": "Dockerfile"
+  },
   "postCreateCommand": ".devcontainer/setup",
   "containerEnv": { "DEVCONTAINER": "1" },
   "remoteEnv": {
@@ -11,11 +12,13 @@
   "customizations": {
     "vscode": {
       "extensions": [
+        "ms-python.python",
         "ms-python.vscode-pylance",
         "ms-python.black-formatter",
         "ms-python.pylint",
         "ms-python.mypy-type-checker",
         "GitHub.copilot-chat",
+        "Anthropic.claude-code",
         "esbenp.prettier-vscode"
       ],
       // Please keep this file in sync with settings in .vscode/settings.default.json
