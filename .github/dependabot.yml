@@ -14,3 +14,10 @@ updates:
     groups:
       uv-dependencies:
         patterns: ["*"]
+  - package-ecosystem: docker
+    directory: "/.devcontainer"
+    schedule:
+      interval: monthly
+    groups:
+      devcontainer-docker:
+        patterns: ["*"]

@@ -84,6 +84,7 @@ desktop.ini
 
 # Virtual env
 .venv
+.claude
 
 node_modules
 package-lock.json
