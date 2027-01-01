@@ -2,6 +2,7 @@
 
 # pylint: disable=protected-access
 import pytest
+from aiohttp import ClientError
 from syrupy.assertion import SnapshotAssertion
 
 from synology_dsm.api.core.external_usb import SynoCoreExternalUSB
@@ -23,6 +24,7 @@ from synology_dsm.const import API_AUTH
 from synology_dsm.exceptions import (
     SynologyDSMAPINoDataException,
     SynologyDSMLogin2SARequiredException,
+    SynologyDSMRequestException,
 )
 
 from . import (
@@ -703,6 +705,74 @@ class TestSynologyDSM7:
         assert files[1].additional.time.crtime == 1736105128
         assert files[1].additional.time.mtime == 1736105132
         assert files[1].additional.type == "TAR"
+
+    @pytest.mark.asyncio
+    async def test_file_station_upload_local_file(self, dsm_7, monkeypatch, tmp_path):
+        """Test a local file is uploaded, and closed afterwards."""
+        assert await dsm_7.login()
+        local_file = tmp_path / "local.txt"
+        local_file.write_bytes(b"content")
+        uploads = []
+
+        async def upload(_method, _url, params, _raw_response_content, **kwargs):
+            uploads.append((params["api"], params["method"], kwargs))
+            assert kwargs["content"].read() == b"content"
+            return {"data": {}, "success": True}
+
+        monkeypatch.setattr(dsm_7, "_execute_request", upload)
+
+        assert await dsm_7.file.upload_file(
+            "/home", "remote.txt", str(local_file), create_parents=True
+        )
+
+        assert len(uploads) == 1
+        api, method, kwargs = uploads[0]
+        assert (api, method) == ("SYNO.FileStation.Upload", "upload")
+        assert kwargs["path"] == "/home"
+        assert kwargs["filename"] == "remote.txt"
+        assert kwargs["create_parents"] is True
+        assert kwargs["content"].closed
+
+    @pytest.mark.asyncio
+    async def test_file_station_upload_local_file_error(
+        self, dsm_7, monkeypatch, tmp_path
+    ):
+        """Test a local file is closed, when the upload fails."""
+        assert await dsm_7.login()
+        local_file = tmp_path / "local.txt"
+        local_file.write_bytes(b"content")
+        contents = []
+
+        async def upload(_method, _url, _params, _raw_response_content, **kwargs):
+            contents.append(kwargs["content"])
+            raise SynologyDSMRequestException(ClientError("Connection lost"))
+
+        monkeypatch.setattr(dsm_7, "_execute_request", upload)
+
+        with pytest.raises(SynologyDSMRequestException):
+            await dsm_7.file.upload_file("/home", "remote.txt", str(local_file))
+
+        assert len(contents) == 1
+        assert contents[0].closed
+
+    @pytest.mark.asyncio
+    async def test_file_station_upload_file_object(self, dsm_7, monkeypatch, tmp_path):
+        """Test a file object is passed through, and left open for the caller."""
+        assert await dsm_7.login()
+        local_file = tmp_path / "local.txt"
+        local_file.write_bytes(b"content")
+        contents = []
+
+        async def upload(_method, _url, _params, _raw_response_content, **kwargs):
+            contents.append(kwargs["content"])
+            return {"data": {}, "success": True}
+
+        monkeypatch.setattr(dsm_7, "_execute_request", upload)
+
+        with local_file.open("rb") as file:
+            assert await dsm_7.file.upload_file("/home", "remote.txt", file)
+            assert contents == [file]
+            assert not file.closed
 
     @pytest.mark.asyncio
     async def test_virtual_machine_manager(self, dsm_7):
