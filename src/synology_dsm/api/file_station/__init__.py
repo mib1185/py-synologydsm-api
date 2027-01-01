@@ -136,7 +136,8 @@ class SynoFileStation(SynoBaseApi):
     ) -> bool | None:
         """Upload a file to a folder from eather a local source_file or content."""
         if isinstance(source, str):
-            source = open(source, "rb")
+            with open(source, "rb") as file:
+                return await self.upload_file(path, filename, file, create_parents)
 
         raw_data = await self._dsm.post(
             self.UPLOAD_API_KEY,
